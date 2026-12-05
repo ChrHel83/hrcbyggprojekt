@@ -48,6 +48,8 @@ För en befintlig installation från före strukturerade deltagare: säkerhetsko
 
 När ett nytt protokoll sparas bevaras projektuppgifterna som de såg ut då. Kontaktuppgifterna för kontrollansvarig och byggherre visas under deltagare. Kontrollansvarigs namn måste vara angivet i projektet och läggs alltid till som deltagare. Ange övriga deltagare med roll, namn, företag och e-post och klicka på Lägg till deltagare för varje person. Deltagarlistan sparas tillsammans med protokollet.
 
+När du väljer ett projekt för ett nytt protokoll fylls fälten i med sparade uppgifter från projektets senaste protokoll. Uppgifter som saknas lämnas tomma och besöksdatumet sätts till dagens datum.
+
 Ange villkor i startbesked med ett villkor per rad i projektuppgifterna. När protokollet skrivs väljer du OK eller EJ OK för varje villkor och kan lägga till en kommentar. Status och kommentarer sparas med platsbesöket.
 
 I rutan Arbetsmiljö väljer du JA eller SAKNAS för arbetsmiljöplanen. Datum visas och krävs när JA är valt; använd Ändra val för att välja SAKNAS i stället. Du kan även ange ansvarig och handläggare för BAS-P respektive BAS-U samt skriva en kommentar om arbetsmiljön.

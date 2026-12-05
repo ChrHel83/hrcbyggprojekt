@@ -708,6 +708,70 @@ if ($authenticated && ($page === 'projects' || $page === 'visits')) {
             });
         }
         unset($projectVisits);
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && $selectedProject !== '') {
+            foreach ($projects as $project) {
+                if ((string) $project['id'] !== $selectedProject) {
+                    continue;
+                }
+
+                $statement = $pdo->prepare('SELECT * FROM site_visits WHERE project_id = ? ORDER BY id DESC LIMIT 1');
+                $statement->execute([$project['id']]);
+                $latestVisit = $statement->fetch(PDO::FETCH_ASSOC);
+                if ($latestVisit) {
+                    $decodeVisitList = static function (?string $json): array {
+                        if ($json === null || $json === '') {
+                            return [];
+                        }
+                        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+                        if (!is_array($decoded)) {
+                            throw new UnexpectedValueException('Ogiltiga sparade protokolluppgifter.');
+                        }
+                        return $decoded;
+                    };
+
+                    $visitNotes = $latestVisit['notes'];
+                    $legacyAttendees = $latestVisit['additional_attendees'] ?? '';
+                    $visitAttendees = $decodeVisitList($latestVisit['structured_attendees'] ?? null);
+                    foreach (array_keys($weather) as $field) {
+                        $weather[$field] = $latestVisit[$field] === null ? '' : (string) $latestVisit[$field];
+                    }
+                    $savedConditionResults = $decodeVisitList($latestVisit['start_notice_condition_results'] ?? null);
+                    $currentConditions = startNoticeConditionItems($project);
+                    $matchedConditionIndexes = [];
+                    foreach ($savedConditionResults as $conditionResult) {
+                        if (!is_array($conditionResult) || !is_string($conditionResult['condition'] ?? null)) {
+                            continue;
+                        }
+                        foreach ($currentConditions as $conditionIndex => $condition) {
+                            if ($condition === $conditionResult['condition'] && !isset($matchedConditionIndexes[$conditionIndex])) {
+                                $startNoticeConditionResults[$conditionIndex] = [
+                                    'status' => $conditionResult['status'] ?? '',
+                                    'comment' => $conditionResult['comment'] ?? '',
+                                ];
+                                $matchedConditionIndexes[$conditionIndex] = true;
+                                break;
+                            }
+                        }
+                    }
+                    $workEnvironmentPlanStatus = $latestVisit['work_environment_plan_status'] ?? '';
+                    $workEnvironmentPlanDate = $latestVisit['work_environment_plan_date'] ?? '';
+                    foreach (array_keys($workEnvironmentValues) as $field) {
+                        $workEnvironmentValues[$field] = $latestVisit[$field] ?? '';
+                    }
+                    $workEnvironmentComment = $latestVisit['work_environment_comment'] ?? '';
+                    $controlPlanDate = $latestVisit['control_plan_date'] ?? '';
+                    $controlPlanSigningStatus = $latestVisit['control_plan_signing_status'] ?? '';
+                    $controlPlanRemark = $latestVisit['control_plan_remark'] ?? '';
+                    $designChecks = $decodeVisitList($latestVisit['design_checks'] ?? null);
+                    $productionChecks = $decodeVisitList($latestVisit['production_checks'] ?? null);
+                    $snapshot = $decodeVisitList($latestVisit['project_snapshot'] ?? null);
+                    if (($snapshot['developer_attending'] ?? null) === false) {
+                        $developerAbsent[$project['id']] = true;
+                    }
+                }
+                break;
+            }
+        }
     }
 } elseif ($authenticated && $page === 'visit') {
     $visitId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -1565,6 +1629,10 @@ if ($pdfRequested) {
         updateParticipant();
     });
     projectSelect.addEventListener('change', function () {
+        if (projectSelect.value !== '') {
+            window.location.href = '?page=visits&project_id=' + encodeURIComponent(projectSelect.value);
+            return;
+        }
         document.getElementById('visit-selection-hint').hidden = projectSelect.value !== '';
         projectSections.forEach(function (section) {
             section.hidden = section.dataset.visitProject !== projectSelect.value;
