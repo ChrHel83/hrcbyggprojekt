@@ -781,6 +781,11 @@ if ($authenticated && ($page === 'projects' || $page === 'visits')) {
     }
     $statement = $pdo->prepare(
         'SELECT site_visits.*, projects.name AS project_name,
+            projects.property AS project_property,
+            projects.municipality AS project_municipality,
+            projects.developer_name AS project_developer_name,
+            projects.developer_contact AS project_developer_contact,
+            projects.description AS project_description,
             (SELECT COUNT(*) FROM site_visits AS earlier
              WHERE earlier.project_id = site_visits.project_id AND earlier.id <= site_visits.id) AS number
          FROM site_visits JOIN projects ON projects.id = site_visits.project_id
@@ -880,7 +885,35 @@ if ($pdfRequested) {
     <?php elseif ($page === 'visit'): ?>
         <a class="back" href="?page=visits&amp;project_id=<?= h((string) $visit['project_id']) ?>">← Till platsbesöken</a>
         <?php if ($pdfRequested) { ob_start(); } ?>
-        <div class="page-heading">
+        <?php if ($pdfRequested): ?>
+            <?php
+            $headerProject = is_array($snapshot) ? $snapshot : [];
+            $headerValue = static function (string $field, string $fallback) use ($headerProject): string {
+                return array_key_exists($field, $headerProject) ? (string) $headerProject[$field] : $fallback;
+            };
+            $headerDeveloper = developerLabel([
+                'developer_name' => $headerValue('developer_name', (string) $visit['project_developer_name']),
+                'developer_contact' => $headerValue('developer_contact', (string) $visit['project_developer_contact']),
+            ]);
+            ?>
+            <section class="pdf-project-header">
+                <div class="pdf-brand">
+                    <span class="pdf-brand-mark">H</span>
+                    <span class="pdf-brand-name">HRC<small>BYGGPROJEKT</small></span>
+                </div>
+                <div class="pdf-project-details">
+                    <h2>Arbetsplatsbesök <?= h((string) $visit['number']) ?> / PROTOKOLL</h2>
+                    <dl>
+                        <div><dt>Datum</dt><dd><?= h($visit['visit_date']) ?></dd></div>
+                        <div><dt>Fastighet</dt><dd><?= h($headerValue('property', (string) $visit['project_property']) ?: '–') ?></dd></div>
+                        <div><dt>Kommun</dt><dd><?= h($headerValue('municipality', (string) $visit['project_municipality']) ?: '–') ?></dd></div>
+                        <div><dt>Byggherre</dt><dd><?= h($headerDeveloper !== '' ? $headerDeveloper : '–') ?></dd></div>
+                        <div class="pdf-project-description"><dt>Beskrivning</dt><dd><?= h($headerValue('description', (string) $visit['project_description']) ?: '–') ?></dd></div>
+                    </dl>
+                </div>
+            </section>
+        <?php endif; ?>
+        <div class="page-heading<?= $pdfRequested ? ' pdf-page-heading' : '' ?>">
             <span class="eyebrow">PLATSBESÖKSPROTOKOLL</span>
             <h1>Platsbesök <?= h((string) $visit['number']) ?></h1>
             <p class="lead"><?= h($snapshot['name'] ?? $visit['project_name']) ?> · <?= h($visit['visit_date']) ?></p>
@@ -890,120 +923,280 @@ if ($pdfRequested) {
         </div>
         <section class="panel protocol">
             <?php if ($snapshot !== null): ?>
-                <h2>Projektuppgifter</h2>
-                <?php renderProjectInformation($snapshot, $projectTextFields, $projectDateFields); ?>
-                <h2>Deltagare</h2>
-                <h3>Kontrollansvarig</h3>
-                <?php renderParticipantInformation($snapshot, $inspectorFields); ?>
-                <?php if (($snapshot['developer_attending'] ?? null) !== false): ?>
-                    <h3>Byggherre</h3>
-                    <?php renderParticipantInformation($snapshot, $developerFields); ?>
-                    <?php if (!isset($snapshot['developer_attending'])): ?>
-                        <p class="form-hint">Byggherrens närvaro har inte registrerats.</p>
-                    <?php else: ?>
-                        <p class="form-hint">Närvarande</p>
-                    <?php endif; ?>
-                <?php endif; ?>
+                <div class="protocol-section">
+                    <h2>Projektuppgifter</h2>
+                    <?php renderProjectInformation($snapshot, $projectTextFields, $projectDateFields); ?>
+                </div>
             <?php else: ?>
                 <p class="form-hint">Projektuppgifter och deltagare sparades inte i äldre protokoll.</p>
             <?php endif; ?>
             <?php $savedAttendees = $visit['structured_attendees'] !== null ? json_decode($visit['structured_attendees'], true, 512, JSON_THROW_ON_ERROR) : []; ?>
-            <?php if ($savedAttendees || $visit['additional_attendees'] !== null && $visit['additional_attendees'] !== ''): ?>
-                <h3>Övriga deltagare</h3>
-                <?php foreach ($savedAttendees as $attendee): ?>
-                    <?php renderParticipantInformation($attendee, $attendeeFields); ?>
-                <?php endforeach; ?>
-                <?php if ($visit['additional_attendees'] !== null && $visit['additional_attendees'] !== ''): ?>
-                    <p class="preserve"><?= h($visit['additional_attendees']) ?></p>
+            <?php if ($pdfRequested): ?>
+                <div class="protocol-section protocol-section--list">
+                    <h2>Närvarande</h2>
+                    <table class="pdf-data-table pdf-participants-table">
+                        <thead>
+                            <tr><th>Roll</th><th>Namn</th><th>Företag</th><th>E-post</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php if ($snapshot !== null): ?>
+                                <tr>
+                                    <td>Kontrollansvarig</td>
+                                    <td><?= h(trim((string) ($snapshot['inspector_name'] ?? '')) ?: '–') ?></td>
+                                    <td><?= h(trim((string) ($snapshot['inspector_company'] ?? '')) ?: '–') ?></td>
+                                    <td><?= h(trim((string) ($snapshot['inspector_email'] ?? '')) ?: '–') ?></td>
+                                </tr>
+                                <?php if (($snapshot['developer_attending'] ?? null) !== false): ?>
+                                    <?php
+                                    $developerName = trim((string) ($snapshot['developer_name'] ?? ''));
+                                    $developerContact = trim((string) ($snapshot['developer_contact'] ?? ''));
+                                    $developerPerson = $developerContact !== '' ? $developerContact : $developerName;
+                                    $developerCompany = $developerContact !== '' && $developerName !== $developerContact ? $developerName : '';
+                                    ?>
+                                    <tr>
+                                        <td>Byggherre</td>
+                                        <td><?= h($developerPerson !== '' ? $developerPerson : '–') ?></td>
+                                        <td><?= h($developerCompany !== '' ? $developerCompany : '–') ?></td>
+                                        <td><?= h(trim((string) ($snapshot['developer_email'] ?? '')) ?: '–') ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php foreach ($savedAttendees as $attendee): ?>
+                                <tr>
+                                    <td><?= h(trim((string) ($attendee['role'] ?? '')) ?: '–') ?></td>
+                                    <td><?= h(trim((string) ($attendee['name'] ?? '')) ?: '–') ?></td>
+                                    <td><?= h(trim((string) ($attendee['company'] ?? '')) ?: '–') ?></td>
+                                    <td><?= h(trim((string) ($attendee['email'] ?? '')) ?: '–') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if ($visit['additional_attendees'] !== null && $visit['additional_attendees'] !== ''): ?>
+                                <tr>
+                                    <td>Övriga deltagare</td>
+                                    <td colspan="3" class="preserve"><?= h($visit['additional_attendees']) ?></td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <?php if ($snapshot !== null): ?>
+                    <div class="protocol-section">
+                        <h2>Deltagare</h2>
+                        <h3>Kontrollansvarig</h3>
+                        <?php renderParticipantInformation($snapshot, $inspectorFields); ?>
+                        <?php if (($snapshot['developer_attending'] ?? null) !== false): ?>
+                            <h3>Byggherre</h3>
+                            <?php renderParticipantInformation($snapshot, $developerFields); ?>
+                            <?php if (!isset($snapshot['developer_attending'])): ?>
+                                <p class="form-hint">Byggherrens närvaro har inte registrerats.</p>
+                            <?php else: ?>
+                                <p class="form-hint">Närvarande</p>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <?php if ($savedAttendees || $visit['additional_attendees'] !== null && $visit['additional_attendees'] !== ''): ?>
+                    <div class="protocol-section">
+                        <h3>Övriga deltagare</h3>
+                        <?php foreach ($savedAttendees as $attendee): ?>
+                            <?php renderParticipantInformation($attendee, $attendeeFields); ?>
+                        <?php endforeach; ?>
+                        <?php if ($visit['additional_attendees'] !== null && $visit['additional_attendees'] !== ''): ?>
+                            <p class="preserve"><?= h($visit['additional_attendees']) ?></p>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
             <?php endif; ?>
-            <h2>Klimatförhållanden</h2>
-            <dl class="participant-information">
-                <?php foreach ($weatherFields as $field => $definition): ?>
-                    <?php $value = $visit[$field]; ?>
-                    <div>
-                        <dt><?= h($definition['label']) ?></dt>
-                        <dd><?= h($value === null ? 'Ej angivet' : ($definition['options'][(string) $value] ?? 'Okänt värde: ' . $value)) ?></dd>
-                    </div>
-                <?php endforeach; ?>
-            </dl>
+            <div class="protocol-section">
+                <h2>Klimatförhållanden</h2>
+                <?php if ($pdfRequested): ?>
+                    <table class="pdf-data-table pdf-climate-table">
+                        <thead>
+                            <tr>
+                                <?php foreach ($weatherFields as $definition): ?>
+                                    <th><?= h($definition['label']) ?></th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <?php foreach ($weatherFields as $field => $definition): ?>
+                                    <?php $value = $visit[$field]; ?>
+                                    <td><?= h($value === null ? 'Ej angivet' : ($definition['options'][(string) $value] ?? 'Okänt värde: ' . $value)) ?></td>
+                                <?php endforeach; ?>
+                            </tr>
+                        </tbody>
+                    </table>
+                <?php else: ?>
+                    <dl class="participant-information">
+                        <?php foreach ($weatherFields as $field => $definition): ?>
+                            <?php $value = $visit[$field]; ?>
+                            <div>
+                                <dt><?= h($definition['label']) ?></dt>
+                                <dd><?= h($value === null ? 'Ej angivet' : ($definition['options'][(string) $value] ?? 'Okänt värde: ' . $value)) ?></dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+                <?php endif; ?>
+            </div>
             <?php if ($visit['work_environment_plan_status'] !== null): ?>
-                <h2>Arbetsmiljö</h2>
-                <dl class="participant-information">
-                    <div>
-                        <dt>Arbetsmiljöplan</dt>
-                        <dd><?= $visit['work_environment_plan_status'] === 'yes' ? 'JA' : 'SAKNAS' ?></dd>
-                    </div>
-                    <?php if ($visit['work_environment_plan_date'] !== null): ?>
-                        <div>
-                            <dt>Datum</dt>
-                            <dd><?= h($visit['work_environment_plan_date']) ?></dd>
-                        </div>
+                <div class="protocol-section">
+                    <h2>Arbetsmiljö</h2>
+                    <?php if ($pdfRequested): ?>
+                        <dl class="participant-information">
+                            <div>
+                                <dt>Arbetsmiljöplan</dt>
+                                <dd>
+                                    <?= $visit['work_environment_plan_status'] === 'yes' ? 'JA' : 'SAKNAS' ?>
+                                    <?php if ($visit['work_environment_plan_date'] !== null): ?>
+                                        · Datum: <?= h($visit['work_environment_plan_date']) ?>
+                                    <?php endif; ?>
+                                </dd>
+                            </div>
+                            <?php foreach (['p' => 'BAS-P', 'u' => 'BAS-U'] as $role => $label): ?>
+                                <?php if (($visit['bas_' . $role . '_name'] ?? '') !== '' || ($visit['bas_' . $role . '_handler'] ?? '') !== ''): ?>
+                                    <div>
+                                        <dt><?= h($label) ?></dt>
+                                        <dd><strong>Ansvarig:</strong> <?= h($visit['bas_' . $role . '_name'] ?: '–') ?> · <strong>Handläggare:</strong> <?= h($visit['bas_' . $role . '_handler'] ?: '–') ?></dd>
+                                    </div>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </dl>
+                    <?php else: ?>
+                        <dl class="participant-information">
+                            <div>
+                                <dt>Arbetsmiljöplan</dt>
+                                <dd><?= $visit['work_environment_plan_status'] === 'yes' ? 'JA' : 'SAKNAS' ?></dd>
+                            </div>
+                            <?php if ($visit['work_environment_plan_date'] !== null): ?>
+                                <div>
+                                    <dt>Datum</dt>
+                                    <dd><?= h($visit['work_environment_plan_date']) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                        </dl>
+                        <?php foreach (['p' => 'BAS-P', 'u' => 'BAS-U'] as $role => $label): ?>
+                            <?php if (($visit['bas_' . $role . '_name'] ?? '') !== '' || ($visit['bas_' . $role . '_handler'] ?? '') !== ''): ?>
+                                <article class="start-notice-condition-result">
+                                    <h3><?= h($label) ?></h3>
+                                    <dl class="participant-information">
+                                        <div><dt>Ansvarig</dt><dd><?= h($visit['bas_' . $role . '_name'] ?: '–') ?></dd></div>
+                                        <div><dt>Handläggare</dt><dd><?= h($visit['bas_' . $role . '_handler'] ?: '–') ?></dd></div>
+                                    </dl>
+                                </article>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     <?php endif; ?>
-                </dl>
-                <?php foreach (['p' => 'BAS-P', 'u' => 'BAS-U'] as $role => $label): ?>
-                    <?php if (($visit['bas_' . $role . '_name'] ?? '') !== '' || ($visit['bas_' . $role . '_handler'] ?? '') !== ''): ?>
-                        <article class="start-notice-condition-result">
-                            <h3><?= h($label) ?></h3>
-                            <dl class="participant-information">
-                                <div><dt>Ansvarig</dt><dd><?= h($visit['bas_' . $role . '_name'] ?: '–') ?></dd></div>
-                                <div><dt>Handläggare</dt><dd><?= h($visit['bas_' . $role . '_handler'] ?: '–') ?></dd></div>
-                            </dl>
-                        </article>
-                    <?php endif; ?>
-                <?php endforeach; ?>
+                </div>
                 <?php if (trim((string) $visit['work_environment_comment']) !== ''): ?>
+                    <div class="protocol-section protocol-section--flow">
                     <h3>Kommentar om arbetsmiljö</h3>
                     <p class="preserve"><?= h($visit['work_environment_comment']) ?></p>
+                    </div>
                 <?php endif; ?>
             <?php endif; ?>
             <?php if ($visit['control_plan_date'] !== null || $visit['control_plan_signing_status'] !== null): ?>
+                <div class="protocol-section protocol-section--flow">
                 <h2>Kontrollplan PBL</h2>
-                <dl class="participant-information">
-                    <div><dt>Datum för aktuell kontrollplan</dt><dd><?= h($visit['control_plan_date'] ?? 'Ej angivet') ?></dd></div>
-                    <div><dt>Signering i fas med projektet</dt><dd><?= $visit['control_plan_signing_status'] === 'yes' ? 'JA' : ($visit['control_plan_signing_status'] === 'no' ? 'NEJ' : 'Ej angivet') ?></dd></div>
-                </dl>
+                <?php if ($pdfRequested): ?>
+                    <dl class="participant-information">
+                        <div>
+                            <dt>Kontrollplan</dt>
+                            <dd>
+                                Datum: <?= h($visit['control_plan_date'] ?? 'Ej angivet') ?>
+                                · Signering i fas med projektet: <?= $visit['control_plan_signing_status'] === 'yes' ? 'JA' : ($visit['control_plan_signing_status'] === 'no' ? 'NEJ' : 'Ej angivet') ?>
+                            </dd>
+                        </div>
+                    </dl>
+                <?php else: ?>
+                    <dl class="participant-information">
+                        <div><dt>Datum för aktuell kontrollplan</dt><dd><?= h($visit['control_plan_date'] ?? 'Ej angivet') ?></dd></div>
+                        <div><dt>Signering i fas med projektet</dt><dd><?= $visit['control_plan_signing_status'] === 'yes' ? 'JA' : ($visit['control_plan_signing_status'] === 'no' ? 'NEJ' : 'Ej angivet') ?></dd></div>
+                    </dl>
+                <?php endif; ?>
                 <?php if ($visit['control_plan_signing_status'] === 'no' && ($visit['control_plan_remark'] ?? '') !== ''): ?>
                     <p class="preserve"><strong>Anmärkning:</strong> <?= h($visit['control_plan_remark']) ?></p>
                 <?php endif; ?>
-            <?php endif; ?>
-            <?php foreach (['Projektering' => $savedDesignChecks, 'Produktion' => $savedProductionChecks] as $category => $savedChecks): ?>
-                <?php if ($savedChecks): ?>
-                    <h2>Dokumenterade egenkontroller <?= h($category) ?></h2>
-                    <?php foreach ($savedChecks as $check): ?>
-                        <article class="start-notice-condition-result">
-                            <h3><?= h($check['designer']) ?></h3>
-                            <?php if (($check['company'] ?? '') !== ''): ?>
-                                <p class="preserve"><strong>Företag/namn:</strong> <?= h($check['company']) ?></p>
-                            <?php endif; ?>
-                            <p><strong>Status:</strong> <?= $check['status'] === 'ok' ? 'OK' : 'Anm' ?></p>
-                            <?php if ($check['status'] === 'anm'): ?>
-                                <p class="preserve"><strong>Avvikelse:</strong> <?= h($check['deviation']) ?></p>
-                            <?php endif; ?>
-                        </article>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            <?php endforeach; ?>
-            <?php if ($savedStartNoticeConditionResults): ?>
-                <h2>Villkor i startbesked</h2>
-                <div class="start-notice-condition-results">
-                    <?php foreach ($savedStartNoticeConditionResults as $conditionResult): ?>
-                        <?php if (is_array($conditionResult)): ?>
-                            <?php $conditionStatus = ($conditionResult['status'] ?? '') === 'ok' ? 'OK' : 'EJ OK'; ?>
-                            <article class="start-notice-condition-result">
-                                <h3><?= h((string) ($conditionResult['condition'] ?? '')) ?></h3>
-                                <p><strong>Status:</strong> <?= h($conditionStatus) ?></p>
-                                <?php if (trim((string) ($conditionResult['comment'] ?? '')) !== ''): ?>
-                                    <p class="preserve"><strong>Notering:</strong> <?= h((string) $conditionResult['comment']) ?></p>
-                                <?php endif; ?>
-                            </article>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+            <?php ob_start(); ?>
+            <?php if ($savedStartNoticeConditionResults): ?>
+                <div class="protocol-section protocol-section--list">
+                    <h2>Villkor i startbesked</h2>
+                    <div class="start-notice-condition-results">
+                        <?php foreach ($savedStartNoticeConditionResults as $conditionResult): ?>
+                            <?php if (is_array($conditionResult)): ?>
+                                <?php $conditionStatus = ($conditionResult['status'] ?? '') === 'ok' ? 'OK' : 'EJ OK'; ?>
+                                <?php if ($pdfRequested): ?>
+                                    <article class="start-notice-condition-result">
+                                        <div class="pdf-condition-row">
+                                            <span><?= h((string) ($conditionResult['condition'] ?? '')) ?></span>
+                                            <span><strong>Status:</strong> <?= h($conditionStatus) ?></span>
+                                        </div>
+                                        <?php if (trim((string) ($conditionResult['comment'] ?? '')) !== ''): ?>
+                                            <p class="preserve pdf-condition-comment"><strong><?= ($conditionResult['status'] ?? '') === 'not_ok' ? 'Avvikelse' : 'Notering' ?>:</strong> <?= h((string) $conditionResult['comment']) ?></p>
+                                        <?php endif; ?>
+                                    </article>
+                                <?php else: ?>
+                                    <article class="start-notice-condition-result">
+                                        <h3><?= h((string) ($conditionResult['condition'] ?? '')) ?></h3>
+                                        <p><strong>Status:</strong> <?= h($conditionStatus) ?></p>
+                                        <?php if (trim((string) ($conditionResult['comment'] ?? '')) !== ''): ?>
+                                            <p class="preserve"><strong>Notering:</strong> <?= h((string) $conditionResult['comment']) ?></p>
+                                        <?php endif; ?>
+                                    </article>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+            <?php $startNoticeConditionsHtml = ob_get_clean(); ?>
+            <?php if ($pdfRequested) { echo $startNoticeConditionsHtml; } ?>
+            <?php foreach (['Projektering' => $savedDesignChecks, 'Produktion' => $savedProductionChecks] as $category => $savedChecks): ?>
+                <?php if ($savedChecks): ?>
+                        <div class="protocol-section protocol-section--checks">
+                        <h2>Dokumenterade egenkontroller <?= h($category) ?></h2>
+                        <?php if ($pdfRequested): ?>
+                            <?php $checkRole = $category === 'Projektering' ? 'Projektör' : 'Entreprenör'; ?>
+                            <table class="pdf-data-table pdf-checks-table">
+                                <thead>
+                                    <tr><th><?= h($checkRole) ?></th><th>Företag/namn</th><th>Status</th><th>Avvikelse</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($savedChecks as $check): ?>
+                                        <tr>
+                                            <td><?= h($check['designer']) ?></td>
+                                            <td><?= h(($check['company'] ?? '') !== '' ? $check['company'] : '–') ?></td>
+                                            <td><?= $check['status'] === 'ok' ? 'OK' : 'Anm' ?></td>
+                                            <td><?= h($check['status'] === 'anm' ? ($check['deviation'] ?: '–') : '–') ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        <?php else: ?>
+                            <?php foreach ($savedChecks as $check): ?>
+                                <article class="start-notice-condition-result">
+                                    <h3><?= h($check['designer']) ?></h3>
+                                    <?php if (($check['company'] ?? '') !== ''): ?>
+                                        <p class="preserve"><strong>Företag/namn:</strong> <?= h($check['company']) ?></p>
+                                    <?php endif; ?>
+                                    <p><strong>Status:</strong> <?= $check['status'] === 'ok' ? 'OK' : 'Anm' ?></p>
+                                    <?php if ($check['status'] === 'anm'): ?>
+                                        <p class="preserve"><strong>Avvikelse:</strong> <?= h($check['deviation']) ?></p>
+                                    <?php endif; ?>
+                                </article>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <?php if (!$pdfRequested) { echo $startNoticeConditionsHtml; } ?>
             <?php if (trim((string) $visit['notes']) !== ''): ?>
+                <div class="protocol-section protocol-section--flow">
                 <h2>Anteckningar</h2>
                 <p class="preserve"><?= h($visit['notes']) ?></p>
+                </div>
             <?php endif; ?>
         </section>
         <?php
@@ -1022,6 +1215,13 @@ if ($pdfRequested) {
             $pdf->loadHtml('<!doctype html><html lang="sv"><head><meta charset="utf-8"><style>' . $pdfStyles . '</style></head><body>' . $protocolHtml . '</body></html>', 'UTF-8');
             $pdf->setPaper('A4');
             $pdf->render();
+            $canvas = $pdf->getCanvas();
+            $footerFont = $pdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
+            $footerColor = [0.35, 0.44, 0.36];
+            $footerY = $canvas->get_height() - 27;
+            $canvas->page_line(40, $canvas->get_height() - 42, $canvas->get_width() - 40, $canvas->get_height() - 42, $footerColor, 0.5);
+            $canvas->page_text(40, $footerY, 'HRC Bygg och Projekt AB', $footerFont, 8, $footerColor);
+            $canvas->page_text($canvas->get_width() - 115, $footerY, 'Sida {PAGE_NUM}/{PAGE_COUNT}', $footerFont, 8, $footerColor);
             header('Cache-Control: private, no-store');
             header('X-Content-Type-Options: nosniff');
             $pdf->stream('platsbesok-' . $visitId . '.pdf', ['Attachment' => false]);
