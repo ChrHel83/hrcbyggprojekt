@@ -1,6 +1,6 @@
 # Projekt och platsbesök
 
-Applikationen kräver PHP med PDO MySQL och en MySQL- eller MariaDB-server. För PDF krävs även PHP-tilläggen DOM och mbstring samt Composer.
+Applikationen kräver PHP med PDO MySQL och en MySQL- eller MariaDB-server. För PDF krävs även PHP-tilläggen DOM, mbstring och GD samt Composer.
 
 1. Importera `database.sql`, exempelvis med phpMyAdmin. Skriptet skapar databasen `hrcbyggprojekt`.
 2. Kopiera `config.example.php` till `config.php` och ange databasuppgifterna.

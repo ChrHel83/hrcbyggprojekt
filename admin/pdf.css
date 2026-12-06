@@ -1,37 +1,36 @@
-@page { margin: 20mm 20mm 25mm; }
-body { font-family: DejaVu Sans, sans-serif; font-size: 10pt; color: #23332c; }
+@page { margin: 68mm 20mm 25mm; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 10pt; color: #000; }
 h1 { font-size: 22pt; margin: 8pt 0; }
 h2 { font-size: 15pt; margin: 18pt 0 8pt; page-break-after: avoid; }
 h3 { font-size: 11pt; margin: 12pt 0 5pt; page-break-after: avoid; }
 p { margin: 4pt 0 8pt; }
-.eyebrow { font-size: 8pt; color: #58715d; }
-.lead { color: #58715d; }
+.eyebrow { font-size: 8pt; color: #000; }
+.lead { color: #000; }
 dl { margin: 6pt 0; }
-dt { color: #58715d; }
+dt { color: #000; }
 dd { margin: 2pt 0 7pt; }
 .preserve { white-space: pre-wrap; overflow-wrap: break-word; }
 .start-notice-condition-result { border: 1px solid #dce3db; padding: 8pt; margin: 6pt 0; }
-.form-hint { color: #58715d; font-size: 9pt; }
-.pdf-project-header { display: table; width: 100%; margin: 0 0 16pt; padding: 0 0 12pt; border-bottom: 2px solid #58715d; page-break-inside: avoid; }
+.form-hint { color: #000; font-size: 9pt; }
+.pdf-project-header { position: fixed; top: -44mm; left: 0; display: table; width: 100%; margin: 0; padding: 0 0 12pt; border-bottom: 2px solid #58715d; page-break-inside: avoid; }
 .pdf-brand, .pdf-project-details { display: table-cell; vertical-align: top; }
 .pdf-brand { width: 25%; padding-right: 12pt; }
-.pdf-brand-mark { display: inline-block; padding: 7pt 10pt; background: #23332c; color: #fff; font-size: 22pt; font-weight: bold; }
-.pdf-brand-name { display: block; margin-top: 5pt; color: #23332c; font-size: 12pt; font-weight: bold; }
-.pdf-brand-name small { display: block; margin-top: 2pt; color: #58715d; font-size: 6pt; letter-spacing: 1pt; }
+.pdf-logo { display: block; width: 90pt; max-width: 100%; height: auto; }
 .pdf-project-details h2 { margin: 0 0 6pt; font-size: 16pt; }
 .pdf-project-details dl { margin: 0; }
 .pdf-project-details dl div { display: table; width: 100%; margin: 0 0 3pt; }
 .pdf-project-details dt, .pdf-project-details dd { display: table-cell; vertical-align: top; }
-.pdf-project-details dt { width: 24%; color: #58715d; font-size: 8pt; font-weight: bold; }
+.pdf-project-details dt { width: 24%; color: #000; font-size: 8pt; font-weight: bold; }
 .pdf-project-details dd { margin: 0; font-size: 8pt; }
 .pdf-project-description dd { white-space: pre-wrap; overflow-wrap: break-word; }
 .pdf-page-heading { display: none; }
 .panel.protocol { padding: 0; border: 0; background: transparent; }
-.protocol h2 { margin: 18pt 0 7pt; padding: 0 0 5pt; border-bottom: 1px solid #9aab9b; color: #315940; font-size: 12pt; font-weight: bold; letter-spacing: .4pt; page-break-after: avoid; }
+.protocol h2 { margin: 18pt 0 7pt; padding: 0 0 5pt; border-bottom: 1px solid #9aab9b; color: #000; font-size: 12pt; font-weight: bold; letter-spacing: .4pt; page-break-after: avoid; }
 .protocol-section:first-child h2 { margin-top: 0; }
-.protocol h3 { margin: 10pt 0 4pt; color: #23332c; font-size: 9pt; font-weight: bold; page-break-after: avoid; }
+.protocol h3 { margin: 10pt 0 4pt; color: #000; font-size: 9pt; font-weight: bold; page-break-after: avoid; }
 .protocol-section { page-break-inside: avoid; }
 .protocol-section--flow, .protocol-section--list { page-break-inside: auto; }
+.protocol-section--attendees { page-break-inside: avoid; }
 .protocol-section--checks { page-break-inside: avoid; }
 .protocol-section--list .start-notice-condition-result { page-break-inside: avoid; }
 .protocol-section--list h2 { page-break-after: avoid; }
@@ -39,12 +38,12 @@ dd { margin: 2pt 0 7pt; }
 .project-information, .participant-information { display: table; width: 100%; margin: 7pt 0 12pt; border-collapse: collapse; table-layout: fixed; }
 .project-information div, .participant-information div { display: table-row; page-break-inside: avoid; }
 .project-information dt, .project-information dd, .participant-information dt, .participant-information dd { display: table-cell; padding: 5pt 7pt; border-bottom: 1px solid #e3e9e2; vertical-align: top; }
-.project-information dt, .participant-information dt { width: 34%; background: #f1f5f0; color: #58715d; font-size: 8pt; font-weight: bold; }
+.project-information dt, .participant-information dt { width: 34%; background: #f1f5f0; color: #000; font-size: 8pt; font-weight: bold; }
 .project-information dd, .participant-information dd { margin: 0; background: #fff; font-size: 9pt; }
 .project-information div:nth-child(even) dd, .participant-information div:nth-child(even) dd { background: #f9faf8; }
 .pdf-data-table { width: 100%; margin: 7pt 0 12pt; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
 .pdf-data-table thead { display: table-header-group; }
-.pdf-data-table th { padding: 6pt 7pt; background: #315940; color: #fff; font-size: 8pt; text-align: left; }
+.pdf-data-table th { padding: 6pt 7pt; background: #e6ece6; color: #000; font-size: 8pt; text-align: left; }
 .pdf-data-table td { padding: 6pt 7pt; border-bottom: 1px solid #e3e9e2; vertical-align: top; overflow-wrap: break-word; }
 .pdf-data-table tbody tr:nth-child(even) td { background: #f5f7f4; }
 .pdf-data-table tr { page-break-inside: avoid; }
@@ -58,7 +57,7 @@ dd { margin: 2pt 0 7pt; }
 .pdf-checks-table th:nth-child(3) { width: 12%; }
 .pdf-checks-table th:nth-child(4) { width: 45%; }
 .start-notice-condition-result { margin: 6pt 0 9pt; padding: 8pt 10pt; border: 1px solid #dce3db; background: #f7f9f6; page-break-inside: avoid; }
-.start-notice-condition-result h3 { margin: 0 0 5pt; color: #315940; }
+.start-notice-condition-result h3 { margin: 0 0 5pt; color: #000; }
 .start-notice-condition-result p { margin: 3pt 0; }
 .pdf-condition-row { display: table; width: 100%; table-layout: fixed; }
 .pdf-condition-row span { display: table-cell; vertical-align: top; }

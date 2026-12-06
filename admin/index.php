@@ -895,11 +895,15 @@ if ($pdfRequested) {
                 'developer_name' => $headerValue('developer_name', (string) $visit['project_developer_name']),
                 'developer_contact' => $headerValue('developer_contact', (string) $visit['project_developer_contact']),
             ]);
+            $logoContents = file_get_contents(__DIR__ . '/images/logga_ny.png');
+            if ($logoContents === false) {
+                throw new RuntimeException('PDF-logotypen kunde inte läsas.');
+            }
+            $pdfLogoData = 'data:image/png;base64,' . base64_encode($logoContents);
             ?>
             <section class="pdf-project-header">
                 <div class="pdf-brand">
-                    <span class="pdf-brand-mark">H</span>
-                    <span class="pdf-brand-name">HRC<small>BYGGPROJEKT</small></span>
+                    <img class="pdf-logo" src="<?= h($pdfLogoData) ?>" alt="HRC Byggprojekt">
                 </div>
                 <div class="pdf-project-details">
                     <h2>Arbetsplatsbesök <?= h((string) $visit['number']) ?> / PROTOKOLL</h2>
@@ -932,7 +936,7 @@ if ($pdfRequested) {
             <?php endif; ?>
             <?php $savedAttendees = $visit['structured_attendees'] !== null ? json_decode($visit['structured_attendees'], true, 512, JSON_THROW_ON_ERROR) : []; ?>
             <?php if ($pdfRequested): ?>
-                <div class="protocol-section protocol-section--list">
+                <div class="protocol-section protocol-section--attendees">
                     <h2>Närvarande</h2>
                     <table class="pdf-data-table pdf-participants-table">
                         <thead>
