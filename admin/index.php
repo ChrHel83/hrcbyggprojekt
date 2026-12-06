@@ -1865,6 +1865,6 @@ if ($pdfRequested) {
     }
 </script>
 <?php endif; ?>
-<footer><div>HRC BYGGPROJEKT <span> / </span> PROJEKTVERKTYG</div><div>Ordning från grund till färdigt projekt.</div></footer>
+<footer><div>HRC BYGGPROJEKT <span> / </span> PROJEKTVERKTYG</div><div>Version 1.02</div></footer>
 </body>
 </html>
